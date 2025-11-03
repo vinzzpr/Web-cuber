@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>XPLOIT1 — Web Control (Local Demo)</title>
+<style>
+  :root{--bg:#050612;--accent:#00e6ff;--accent2:#9b4dff}
+  *{box-sizing:border-box}
+  body{margin:0;height:100vh;font-family:Inter,system-ui,Segoe UI,Roboto,Arial;background:linear-gradient(180deg,#02030a,#071023);color:#cfefff;display:flex;align-items:center;justify-content:center}
+  .wrap{width:100%;max-width:900px;padding:18px}
+  .screen{height:76vh;border-radius:14px;padding:28px;position:relative;overflow:hidden;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));box-shadow:0 10px 40px rgba(0,0,0,0.6)}
+  .grid{position:absolute;inset:0;background-image:linear-gradient(180deg, rgba(0,230,255,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(155,77,255,.04) 1px, transparent 1px);background-size:36px 36px,36px 36px;opacity:.12;transform:rotate(-6deg)}
+  .title{font-weight:800;font-size:42px;text-align:center;background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;color:transparent;z-index:2}
+  .subtitle{text-align:center;margin-top:6px;opacity:.9;z-index:2}
+  .btn{display:inline-block;margin:18px auto 0;padding:12px 28px;border-radius:10px;border:1px solid rgba(255,255,255,0.06);background:linear-gradient(90deg, rgba(0,230,255,0.06), rgba(155,77,255,0.04));color:var(--accent);font-weight:800;cursor:pointer}
+  /* control panel */
+  .panel{display:none;padding-top:6px}
+  .topbar{display:flex;align-items:center;gap:12px}
+  .hamb{width:46px;height:46px;border-radius:10px;background:rgba(255,255,255,0.02);display:flex;align-items:center;justify-content:center;cursor:pointer}
+  .bar{width:22px;height:2px;background:var(--accent);position:relative}
+  .controls{display:flex;flex-wrap:wrap;gap:12px;margin-top:18px}
+  .card{flex:1 1 46%;min-width:160px;padding:12px;border-radius:10px;background:rgba(255,255,255,0.02);text-align:center}
+  .card button{margin-top:8px;padding:10px 12px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:var(--accent);cursor:pointer}
+  input[type="file"]{display:none}
+  .cyber-text{font-family:monospace;margin-top:14px;padding:18px;border-radius:8px;background:linear-gradient(180deg,rgba(255,255,255,0.01),transparent);text-align:center}
+  .status{margin-top:8px;font-size:13px;opacity:0.85}
+  .hidden{display:none}
+  @media(max-width:600px){.title{font-size:24px}}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <!-- splash -->
+    <div class="screen" id="splash">
+      <div class="grid"></div>
+      <div style="position:relative;z-index:2">
+        <div class="title">XPLOIT1</div>
+        <div class="subtitle">WEB PANEL — buka langsung di HP untuk kontrol real-time</div>
+        <div style="text-align:center"><button class="btn" id="newEra">NEW ERA</button></div>
+      </div>
+    </div>
+
+    <!-- control -->
+    <div class="screen panel" id="control" style="display:none">
+      <div class="topbar">
+        <div class="hamb" id="hamb"><div class="bar"></div></div>
+        <div style="font-weight:800">XPLOIT1 PANEL</div>
+        <div style="margin-left:auto" id="permStatus">Menunggu izin...</div>
+      </div>
+
+      <div class="status" id="status">Status: siap (buka di perangkat target untuk kendali penuh)</div>
+
+      <div class="controls" id="controlsArea">
+        <div class="card">
+          <div style="font-weight:800">SENTER</div>
+          <div style="font-size:13px;margin-top:6px">Gunakan kamera belakang. Browser harus mendukung torch.</div>
+          <button id="torchToggle">NYALAKAN</button>
+        </div>
+
+        <div class="card">
+          <div style="font-weight:800">GANTI WALLPAPER HALAMAN</div>
+          <div style="font-size:13px;margin-top:6px">Ini hanya mengganti background halaman web (bukan wallpaper sistem).</div>
+          <input type="file" id="wallInput" accept="image/*" />
+          <button id="applyWall">GANTI</button>
+        </div>
+
+        <div class="card">
+          <div style="font-weight:800">GETAR</div>
+          <div style="font-size:13px;margin-top:6px">Menggunakan Vibration API</div>
+          <button id="vibBtn">GETAR 500ms</button>
+        </div>
+
+        <div class="card">
+          <div style="font-weight:800">MUSIK</div>
+          <div style="font-size:13px;margin-top:6px">Butuh file audio (audio.mp4) atau remote URL</div>
+          <div style="margin-top:8px"><input type="text" id="audioUrl" placeholder="URL atau kosong untuk local audio.mp4" style="width:100%;padding:8px;border-radius:6px;background:transparent;border:1px solid rgba(255,255,255,0.04);color:#cfefff" /></div>
+          <button id="playAudio">PUTAR</button>
+          <button id="pauseAudio">PAUSE</button>
+        </div>
+      </div>
+
+      <div class="cyber-text" id="cyberText">
+WEB INI DI DESAIN UNTUK MENGONTROL HP DENGAN IP HEADPHONE DAN KAMI TIM XPLOIT1 SEDANG MERANCANG AI YANG DICIPTAKAN UNTUK BERBUAT CRAZ TUNGGU UPDATE AN v.2.0
+      </div>
+    </div>
+  </div>
+
+<script>
+  // Elems
+  const splash = document.getElementById('splash');
+  const control = document.getElementById('control');
+  const newEra = document.getElementById('newEra');
+  const permStatus = document.getElementById('permStatus');
+  const status = document.getElementById('status');
+
+  // Torch
+  let stream = null;
+  let track = null;
+  let torchOn = false;
+
+  // Audio
+  const audio = new Audio();
+  audio.loop = true;
+
+  // Handle NEW ERA
+  newEra.addEventListener('click', async () => {
+    splash.style.display = 'none';
+    control.style.display = 'block';
+    await requestPermissionsAtStart();
+  });
+
+  // Try to request necessary permissions at start (camera for torch, vibrator and notifications)
+  async function requestPermissionsAtStart(){
+    // Camera permission (needed for torch)
+    try {
+      // Request camera access but do not force torch until user toggles
+      const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } } });
+      // keep stream paused until needed
+      stream = s;
+      track = stream.getVideoTracks()[0];
+      permStatus.textContent = 'Izin kamera OK';
+      status.textContent = 'Izin kamera diperoleh. Tekan tombol senter untuk menyalakan.';
+      // stop preview (no <video>) but keep track for applyConstraints; some browsers may stop camera if not used
+      // we keep stream but do not show it.
+    } catch (e) {
+      console.warn('camera err', e);
+      permStatus.textContent = 'Izin kamera: ditolak/tidak tersedia';
+    }
+
+    // Notification permission (not required)
+    if('Notification' in window && Notification.permission === 'default'){
+      Notification.requestPermission().then(p => console.log('notif perm', p));
+    }
+
+    // Vibration API needs no permission in most browsers
+    // Audio playback requires user gesture (we already had click NEW ERA).
+  }
+
+  // Torch toggle
+  document.getElementById('torchToggle').addEventListener('click', async () => {
+    if(!track){
+      alert('Kamera belum tersedia atau izin ditolak. Coba izinkan kamera dan reload halaman.');
+      return;
+    }
+    try {
+      // Some browsers (Chrome Android) allow applyConstraints with torch
+      if(!torchOn){
+        // enable torch
+        await track.applyConstraints({ advanced: [{ torch: true }] });
+        torchOn = true;
+        document.getElementById('torchToggle').textContent = 'MATIKAN';
+        status.textContent = 'Senter menyala';
+      } else {
+        // disable torch
+        await track.applyConstraints({ advanced: [{ torch: false }] });
+        torchOn = false;
+        document.getElementById('torchToggle').textContent = 'NYALAKAN';
+        status.textContent = 'Senter mati';
+      }
+    } catch (err) {
+      console.warn('torch err', err);
+      // Fallback: try stop the track to turn off
+      try {
+        if(torchOn){ track.stop(); torchOn=false; document.getElementById('torchToggle').textContent = 'NYALAKAN'; status.textContent='Senter mati'; }
+        else alert('Tidak bisa menyalakan torch — browser/OS tidak mendukung API torch via web.');
+      } catch(e){ console.error(e); alert('Error torch: ' + e.message); }
+    }
+  });
+
+  // Wallpaper (set page background)
+  const wallInput = document.getElementById('wallInput');
+  document.getElementById('applyWall').addEventListener('click', () => {
+    const f = wallInput.files[0];
+    if(!f){ alert('Pilih gambar terlebih dahulu'); return; }
+    const url = URL.createObjectURL(f);
+    document.body.style.backgroundImage = `url(${url})`;
+    document.body.style.backgroundSize = 'cover';
+    document.body.style.backgroundPosition = 'center';
+    status.textContent = 'Wallpaper halaman diganti (bukan wallpaper sistem).';
+  });
+
+  // Vibrate
+  document.getElementById('vibBtn').addEventListener('click', () => {
+    if('vibrate' in navigator){ navigator.vibrate(500); status.textContent='Getar 500ms dikirim'; }
+    else alert('Vibration API tidak tersedia di browser ini.');
+  });
+
+  // Audio controls
+  document.getElementById('playAudio').addEventListener('click', async () => {
+    const url = document.getElementById('audioUrl').value.trim();
+    if(url) audio.src = url;
+    else audio.src = 'audio.mp4'; // pastikan file audio.mp4 ada di direktori yang sama jika tidak ada url
+    try {
+      await audio.play();
+      status.textContent = 'Audio diputar';
+    } catch(e){
+      console.warn('play err', e);
+      alert('Browser memblokir autoplay. Pastikan Anda menekan tombol (gesture) dan file bisa diakses.');
+    }
+  });
+
+  document.getElementById('pauseAudio').addEventListener('click', () => {
+    audio.pause();
+    status.textContent = 'Audio dijeda';
+  });
+
+  // cleanup when leaving page
+  window.addEventListener('beforeunload', () => {
+    if(track) try{ track.stop(); }catch(e){}
+    if(stream) try{ stream.getTracks().forEach(t=>t.stop()); }catch(e){}
+  });
+
+  // optional: small check if opened on mobile
+  (function mobileNotice(){
+    const isMobile = /Mobi|Android/i.test(navigator.userAgent);
+    if(!isMobile) status.textContent = 'Catatan: halaman ini dibuat untuk dijalankan langsung di perangkat (HP) untuk kontrol hardware.';
+  })();
+
+</script>
+</body>
+</html>
